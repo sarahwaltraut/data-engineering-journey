@@ -9,6 +9,8 @@ VARIABLES = ["temperature_2m_max", "temperature_2m_min", "precipitation_sum"]
 VILLES = {
     "limoges": (45.83, 1.26),
     "bonn": (50.73, 7.10),
+    "paris": (48.85, 2.35),
+    "lyon": (45.74, 4.84)
 }
 DOSSIER_BRUT = Path("data/raw")
 
@@ -52,13 +54,18 @@ def resumer(donnees):
 def main():
     debut, fin = "2026-11-01", "2026-11-30"
     for ville, (latitude, longitude) in VILLES.items():
-        donnees = recuperer_meteo(latitude, longitude, debut, fin)
+        try:
+            donnees = recuperer_meteo(latitude, longitude, debut, fin)
+        except requests.HTTPError as erreur:
+            code = erreur.response.status_code
+            raison = erreur.response.json().get("reason", "raison inconnue")
+            print(f"{ville} : échec, code {code} ({raison})")
+            continue
         chemin = sauvegarder_brut(donnees, ville, debut, fin)
         stats = resumer(donnees)
         print(f"{ville} : {stats['nb_jours']} jours, "
               f"max moyen {stats['t_max_moyenne']} °C, "
               f"pluie totale {stats['pluie_totale']} mm ({chemin})")
-
 
 if __name__ == "__main__":
     main()
